@@ -22,6 +22,7 @@ const {
 	inclusions,
 	type,
 	tournamentNotes,
+	comingSoon,
 } = Astro.props;
 
 const validDate = date && !Number.isNaN(Date.parse(date)) ? new Date(date) : null;
@@ -29,84 +30,87 @@ const validDate = date && !Number.isNaN(Date.parse(date)) ? new Date(date) : nul
 
 <div class={styles.miniCardWrapper}>
 	<ResponsiveHeadline className={styles.miniCardTitle} size={4} as="h2">{title}</ResponsiveHeadline>
-	<div class={styles.miniCard}>
-		<ResponsiveHeadline className={styles.miniCardCourse} size={4} as="h3">
-			{course}
-		</ResponsiveHeadline>
-		{
-			tournamentNotes && tournamentNotes.length > 0 && (
-				<div class={styles.tournamentNotes}>
-					{tournamentNotes.map((note: string) => (
-						<ResponsiveHeadline size={4} as="h4">
-							{note}
-						</ResponsiveHeadline>
-					))}
+	{
+		comingSoon ? (
+			<div class={styles.miniCard}>
+				<ResponsiveHeadline className={styles.miniCardCourse} size={4} as="h3">
+					Coming Soon
+				</ResponsiveHeadline>
+			</div>
+		) : (
+			<div class={styles.miniCard}>
+				<ResponsiveHeadline className={styles.miniCardCourse} size={4} as="h3">
+					{course}
+				</ResponsiveHeadline>
+				{tournamentNotes && tournamentNotes.length > 0 && (
+					<div class={styles.tournamentNotes}>
+						{tournamentNotes.map((note: string) => (
+							<ResponsiveHeadline size={4} as="h4">
+								{note}
+							</ResponsiveHeadline>
+						))}
+					</div>
+				)}
+				<div class={styles.dateTimeTypeWrapper}>
+					{validDate ? (
+						<>
+							<div class={styles.dateTimeWrapper}>
+								<span>{format(validDate, "E M/d/yy")}</span>@
+								<span>{format(validDate, "h:mmaaa")}</span>
+							</div>
+							{type && <div>{type}</div>}
+						</>
+					) : (
+						<span>Date not available</span>
+					)}
 				</div>
-			)
-		}
-		<div class={styles.dateTimeTypeWrapper}>
-			{
-				validDate ? (
-					<>
-						<div class={styles.dateTimeWrapper}>
-							<span>{format(date, "E M/d/yy")}</span>@<span>{format(date, "h:mmaaa")}</span>
-						</div>
-						{type && <div>{type}</div>}
-					</>
+				{(prices || players) && (
+					<CourseDetails client:visible prices={prices} players={players} isMiniCard />
+				)}
+				{isCoursePage && inclusions && inclusions.length > 0 && (
+					<CourseInclusions client:visible tournament={{ inclusions: inclusions }} isMiniCard />
+				)}
+				{results && typeof results === "object" && results?.fields?.file?.url ? (
+					<Button
+						as="a"
+						variant="outlined"
+						color="secondary"
+						size="small"
+						target="_blank"
+						rel="noopener noreferrer"
+						href={results.fields.file.url}
+						track={true}
+						trackLabel={`Results PDF - ${course}`}
+						trackCategory="course_interaction"
+					>
+						<span class={styles.resultsIconWrapper}>
+							<FaFilePdf className={styles.resultsIcon} aria-hidden="true" />
+							<span>Results</span>
+						</span>
+					</Button>
 				) : (
-					<span>Date not available</span>
-				)
-			}
-		</div>
-		{
-			(prices || players) && (
-				<CourseDetails client:visible prices={prices} players={players} isMiniCard />
-			)
-		}
-		{
-			isCoursePage && inclusions && inclusions.length > 0 && (
-				<CourseInclusions client:visible tournament={{ inclusions: inclusions }} isMiniCard />
-			)
-		}
-		{
-			results && typeof results === "object" && results?.fields?.file?.url ? (
-				<Button
-					as="a"
-					variant="outlined"
-					color="secondary"
-					size="small"
-					target="_blank"
-					rel="noopener noreferrer"
-					href={results.fields.file.url}
-					track={true}
-					trackLabel={`Results PDF - ${course}`}
-					trackCategory="course_interaction"
-				>
-					<span class={styles.resultsIconWrapper}>
-						<FaFilePdf className={styles.resultsIcon} aria-hidden="true" />
-						<span>Results</span>
-					</span>
-				</Button>
-			) : (
-				<Button
-					variant="outlined"
-					color="secondary"
-					as="a"
-					size="small"
-					rel={isCoursePage ? "noopener noreferrer" : ""}
-					target={isCoursePage ? "_blank" : "_self"}
-					href={
-						isCoursePage
-							? courseWebsite
-							: `/tournaments/${format(new Date(date as string), "yyyy")}/${slug}`
-					}
-					track={true}
-					trackLabel={label}
-					trackCategory="course_interaction"
-				>
-					{label}
-				</Button>
-			)
-		}
-	</div>
+					<Button
+						variant="outlined"
+						color="secondary"
+						as="a"
+						size="small"
+						rel={isCoursePage ? "noopener noreferrer" : ""}
+						target={isCoursePage ? "_blank" : "_self"}
+						href={
+							isCoursePage
+								? courseWebsite
+								: validDate && slug
+									? `/tournaments/${format(validDate, "yyyy")}/${slug}`
+									: "/tournaments"
+						}
+						track={true}
+						trackLabel={label}
+						trackCategory="course_interaction"
+					>
+						{label}
+					</Button>
+				)}
+			</div>
+		)
+	}
 </div>

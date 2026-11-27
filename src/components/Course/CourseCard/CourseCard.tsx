@@ -39,9 +39,11 @@ export const CourseCard = (props: CourseCardProps) => {
 		isFirstUpcoming,
 	} = props;
 
-	const isWednesday = date && new Date(date).getDay() === 3;
-	const isSaturday = date && new Date(date).getDay() === 6;
-	const isSpecialEvent = date && !isWednesday && !isSaturday;
+	const parsedDate = date ? new Date(date) : null;
+	const validDate = parsedDate && !Number.isNaN(parsedDate.getTime()) ? parsedDate : null;
+	const isWednesday = validDate?.getDay() === 3;
+	const isSaturday = validDate?.getDay() === 6;
+	const isSpecialEvent = validDate && !isWednesday && !isSaturday;
 	const dateColor = isSpecialEvent ? "primary" : "inverse";
 
 	const courseHeading = (
@@ -68,7 +70,7 @@ export const CourseCard = (props: CourseCardProps) => {
 
 	return (
 		<section className={styles.courseCardWrapper}>
-			{date && (
+			{validDate && (
 				<div
 					className={styles.dateWrapper({
 						variant: isSpecialEvent ? "special" : isWednesday ? "secondary" : "default",
@@ -76,13 +78,13 @@ export const CourseCard = (props: CourseCardProps) => {
 					})}
 				>
 					<Typography variant="bodyLg" color={dateColor}>
-						{format(date, "MMM")}
+						{format(validDate, "MMM")}
 					</Typography>
 					<Typography color={dateColor} variant="headlineLg">
-						{format(date, "d")}
+						{format(validDate, "d")}
 					</Typography>
 					<Typography variant="bodyLg" color={dateColor}>
-						{format(date, "E")}
+						{format(validDate, "E")}
 					</Typography>
 				</div>
 			)}
@@ -93,7 +95,7 @@ export const CourseCard = (props: CourseCardProps) => {
 					<div>{courseHeading}</div>
 					<div className={styles.courseCardTimeType}>
 						<FaRegClock className={styles.courseCardTimeIcon} aria-hidden="true" />
-						{date && format(date, "h:mmaaa")}{" "}
+						{validDate && format(validDate, "h:mmaaa")}{" "}
 						{type && (
 							<Typography color="text" variant="bodyLg">
 								{type}
@@ -112,13 +114,13 @@ export const CourseCard = (props: CourseCardProps) => {
 
 			<div className={styles.courseCardButtons}>
 				<div className={styles.courseCardButtonsWrapper}>
-					{date && (
+					{validDate && (
 						<Button
 							as="a"
 							color="primary"
 							size="small"
 							variant="contained"
-							href={`/tournaments/${format(date, "yyyy")}/${slug}`}
+							href={`/tournaments/${format(validDate, "yyyy")}/${slug}`}
 							track={true}
 							trackLabel={`Details - ${course}`}
 							trackCategory="course_interaction"
