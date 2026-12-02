@@ -76,3 +76,20 @@ export const boldColumn = style([
 		fontWeight: "fontWeight700",
 	}),
 ]);
+
+export const scorecardWrapper = style([
+	tokens({
+		display: "flex",
+		flexDirection: "column",
+		gap: 8,
+	}),
+]);
+
+export const scorecardTitle = style([
+	tokens({
+		fontWeight: "fontWeight700",
+	}),
+	{
+		fontSize: fontSize.sizeFont4,
+	},
+]);
