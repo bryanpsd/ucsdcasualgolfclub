@@ -1,5 +1,6 @@
 import { contentfulClient } from "../../../services/contentful/contentful";
 import { contentfulCache } from "../../../utils/contentfulCache";
+import { getCurrentSeasonYear } from "../../../utils/seasonYear";
 
 const getAvailableSeasons = async () => {
 	const entries = await contentfulCache.cached(
@@ -47,9 +48,9 @@ const getAvailableSeasons = async () => {
 
 const generateSeasonsLinks = async () => {
 	const availableSeasons = await getAvailableSeasons();
-	const currentYear = new Date().getFullYear();
+	const currentYear = getCurrentSeasonYear();
 
-	// Only include past years (exclude current year)
+	// Only include past seasons (exclude the current season)
 	const unique = Array.from(new Set(availableSeasons));
 	const past = unique.filter((y) => y < currentYear).sort((a, b) => b - a);
 
@@ -82,7 +83,7 @@ export const footerItems: FooterSection[] = [
 	},
 	{
 		title: "Tournaments",
-		links: [{ label: `${new Date().getFullYear()} Tournaments`, href: "/tournaments" }],
+		links: [{ label: `${getCurrentSeasonYear()} Tournaments`, href: "/tournaments" }],
 	},
 	{
 		title: "Membership",
