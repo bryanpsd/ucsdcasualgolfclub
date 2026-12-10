@@ -11,6 +11,7 @@ export interface TypeBannerFields {
 	body?: EntryFieldTypes.RichText;
 	global?: EntryFieldTypes.Boolean;
 	pages?: EntryFieldTypes.Array<EntryFieldTypes.Symbol>;
+	excludePages?: EntryFieldTypes.Array<EntryFieldTypes.Symbol>;
 }
 
 export type TypeBannerSkeleton = EntrySkeletonType<TypeBannerFields, "banner">;
