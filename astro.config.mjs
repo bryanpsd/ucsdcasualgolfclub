@@ -36,7 +36,15 @@ export default defineConfig({
 			force: false,
 		},
 		ssr: {
-			noExternal: ["@vanilla-extract/css", "@vanilla-extract/recipes"],
+			noExternal: [
+				"@vanilla-extract/css",
+				"@vanilla-extract/recipes",
+				// These ship ESM in a .js file without "type": "module", so Node in the
+				// Netlify function loads them as CommonJS and named imports fail.
+				// Bundling them lets Vite resolve the ESM build correctly.
+				"@contentful/rich-text-react-renderer",
+				"@contentful/rich-text-html-renderer",
+			],
 		},
 		server: {
 			// Warm up frequently used modules
