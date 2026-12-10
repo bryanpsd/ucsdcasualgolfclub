@@ -14,6 +14,7 @@ const INLINES = {
 };
 
 import * as styles from "./Banner.css";
+import { selectBanner } from "./selectBanner";
 
 export type BannerProps = {
 	banner: TypeBannerProps[];
@@ -38,9 +39,7 @@ const bannerOptions: Options = {
 };
 
 export const Banner = ({ banner, currentPath }: BannerProps) => {
-	const globalBanner = banner.find((item) => item.global);
-	const pageBanner = banner.find((item) => item.pages?.includes(currentPath));
-	const currentBanner = pageBanner || globalBanner;
+	const currentBanner = selectBanner(banner, currentPath);
 
 	return (
 		currentBanner && (
