@@ -3,6 +3,11 @@ import { expect, test } from "@playwright/test";
 test.describe("Contact Form", () => {
 	test.beforeEach(async ({ page }) => {
 		await page.goto("/contact");
+		// Wait for the React island to hydrate; Astro removes the `ssr` attribute
+		// once it has. Submitting earlier does a native POST and reloads the page.
+		await expect(
+			page.locator("astro-island:not([ssr])").filter({ has: page.locator('form[name="contact"]') })
+		).toBeAttached();
 	});
 
 	test("should display contact form", async ({ page }) => {
