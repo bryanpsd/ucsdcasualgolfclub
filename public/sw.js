@@ -21,6 +21,13 @@ self.addEventListener("fetch", (event) => {
 		return;
 	}
 
+	// Don't intercept cross-origin requests (Contentful images, Google Maps, etc.).
+	// A fetch() made from the worker is governed by the CSP's connect-src rather
+	// than img-src, so re-fetching these here gets them blocked (notably in Safari).
+	if (new URL(event.request.url).origin !== self.location.origin) {
+		return;
+	}
+
 	// For other requests, just pass through to network
 	event.respondWith(fetch(event.request));
 });
