@@ -1,0 +1,48 @@
+---
+import * as styles from "./GoogleMap.css";
+
+interface Props {
+	latitude: number;
+	longitude: number;
+	apiKey: string;
+	/** Place name, used for the map's accessible title and the directions link. */
+	name?: string;
+	zoom?: number;
+	class?: string;
+}
+
+const { latitude, longitude, apiKey, name, zoom = 17, class: className } = Astro.props;
+
+const location = `${latitude},${longitude}`;
+const label = name ? `Map of ${name}` : "Course location map";
+
+// "view" mode shows the map without a pin; Google's own POI icon marks the course.
+const embedUrl = new URL("https://www.google.com/maps/embed/v1/view");
+embedUrl.searchParams.set("key", apiKey);
+embedUrl.searchParams.set("center", location);
+embedUrl.searchParams.set("zoom", String(zoom));
+
+const directionsUrl = new URL("https://www.google.com/maps/dir/");
+directionsUrl.searchParams.set("api", "1");
+directionsUrl.searchParams.set("destination", location);
+---
+
+<figure class:list={[styles.mapWrapper, className]}>
+	{
+		apiKey && (
+			<iframe
+				class={styles.mapFrame}
+				src={embedUrl.toString()}
+				title={label}
+				loading="lazy"
+				referrerpolicy="no-referrer-when-downgrade"
+				allowfullscreen
+			/>
+		)
+	}
+	<figcaption class={styles.mapCaption}>
+		<a href={directionsUrl.toString()} target="_blank" rel="noopener noreferrer">
+			Get directions{name ? ` to ${name}` : ""}
+		</a>
+	</figcaption>
+</figure>

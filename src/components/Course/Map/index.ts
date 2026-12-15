@@ -1,1 +1,1 @@
-export * from "./GoogleMap.tsx";
+export { default as GoogleMap } from "./GoogleMap.astro";
