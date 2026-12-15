@@ -10,6 +10,14 @@ import * as styles from "./Hero.css";
 const { course, title, courseImage, subHeadline } = Astro.props;
 
 const headline = course || title;
+
+// Contentful asset URLs are protocol-relative and served at original size.
+// Large originals (e.g. 3400px progressive JPEGs) can fail to render as
+// background images in iOS Safari, so request a resized WebP from the
+// Contentful Images API instead.
+const heroImageSrc = courseImage
+	? `${courseImage.startsWith("//") ? `https:${courseImage}` : courseImage}?w=1600&fm=webp&q=75`
+	: undefined;
 ---
 
 <section class={styles.heroWrapper}>
@@ -29,8 +37,8 @@ const headline = course || title;
 		<div
 			class={styles.heroBackground}
 			style={{
-				backgroundImage: courseImage
-					? `url('${courseImage}')`
+				backgroundImage: heroImageSrc
+					? `url('${heroImageSrc}')`
 					: `url(${defaultBackgroundImageSrc})`,
 			}}
 		>
