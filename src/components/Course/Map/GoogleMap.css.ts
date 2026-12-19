@@ -18,6 +18,15 @@ export const mapFrame = style({
 });
 
 export const mapCaption = style({
+	display: "flex",
+	flexWrap: "wrap",
+	justifyContent: "flex-end",
+	gap: 8,
 	marginTop: 8,
-	textAlign: "right",
+});
+
+export const directionsLabel = style({
+	display: "inline-flex",
+	alignItems: "center",
+	gap: 6,
 });

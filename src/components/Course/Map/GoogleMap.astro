@@ -1,4 +1,6 @@
 ---
+import { SiApple, SiGooglemaps } from "react-icons/si";
+import { Button } from "~components/Button";
 import * as styles from "./GoogleMap.css";
 
 interface Props {
@@ -22,9 +24,18 @@ embedUrl.searchParams.set("key", apiKey);
 embedUrl.searchParams.set("center", location);
 embedUrl.searchParams.set("zoom", String(zoom));
 
-const directionsUrl = new URL("https://www.google.com/maps/dir/");
-directionsUrl.searchParams.set("api", "1");
-directionsUrl.searchParams.set("destination", location);
+const googleDirectionsUrl = new URL("https://www.google.com/maps/dir/");
+googleDirectionsUrl.searchParams.set("api", "1");
+googleDirectionsUrl.searchParams.set("destination", location);
+
+const appleDirectionsUrl = new URL("https://maps.apple.com/");
+appleDirectionsUrl.searchParams.set("daddr", location);
+if (name) appleDirectionsUrl.searchParams.set("q", name);
+
+const directionsLinks = [
+	{ app: "Google Maps", href: googleDirectionsUrl.toString(), Icon: SiGooglemaps },
+	{ app: "Apple Maps", href: appleDirectionsUrl.toString(), Icon: SiApple },
+];
 ---
 
 <figure class:list={[styles.mapWrapper, className]}>
@@ -41,8 +52,27 @@ directionsUrl.searchParams.set("destination", location);
 		)
 	}
 	<figcaption class={styles.mapCaption}>
-		<a href={directionsUrl.toString()} target="_blank" rel="noopener noreferrer">
-			Get directions{name ? ` to ${name}` : ""}
-		</a>
+		{
+			directionsLinks.map(({ app, href, Icon }) => (
+				<Button
+					as="a"
+					variant="contained"
+					color="primary"
+					size="small"
+					href={href}
+					target="_blank"
+					rel="noopener noreferrer"
+					aria-label={`Open directions${name ? ` to ${name}` : ""} in ${app}`}
+					track={true}
+					trackLabel={`Directions - ${app}${name ? ` - ${name}` : ""}`}
+					trackCategory="course_interaction"
+				>
+					<span class={styles.directionsLabel}>
+						<Icon aria-hidden="true" />
+						<span>Open in {app}</span>
+					</span>
+				</Button>
+			))
+		}
 	</figcaption>
 </figure>
