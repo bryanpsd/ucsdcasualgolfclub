@@ -6,7 +6,6 @@ import { defineConfig } from "astro/config";
 import icon from "astro-icon";
 import robotsTxt from "astro-robots-txt";
 import svgr from "vite-plugin-svgr";
-import viteTsconfigPaths from "vite-tsconfig-paths";
 
 export default defineConfig({
 	site: "https://ucsdcasualgolfclub.com",
@@ -14,8 +13,9 @@ export default defineConfig({
 	output: "server",
 	integrations: [react(), icon(), sitemap(), robotsTxt()],
 	vite: {
-		plugins: [viteTsconfigPaths(), vanillaExtractPlugin(), svgr()],
+		plugins: [vanillaExtractPlugin(), svgr()],
 		resolve: {
+			tsconfigPaths: true,
 			alias: {
 				"~styles": "/src/styles",
 				"~": "/src",
