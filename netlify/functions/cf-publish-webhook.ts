@@ -1,23 +1,25 @@
 import { Handler } from "@netlify/functions";
 import { getStore } from "@netlify/blobs";
 import { makePageKey, makeListKey } from "../../src/utils/contentfulCache";
+import { getProvidedSecret, isValidWebhookSecret } from "../../src/utils/webhookAuth";
 
 // This function is intended to be called by Contentful webhooks on publish/unpublish.
 // Behavior:
-// - If CONTENTFUL_WEBHOOK_SECRET is set in Netlify env, the function expects the
-//   incoming request to include header `x-cf-webhook-secret` with the same value.
+// - CONTENTFUL_WEBHOOK_SECRET must be set in Netlify env, and the incoming request
+//   must send it in the `x-contentful-webhook-secret` (or `x-cf-webhook-secret`)
+//   header. Without the env var every request is rejected.
 // - It clears keys from the `contentful-cache` blob store and then triggers the
 //   Netlify build hook (if NETLIFY_BUILD_HOOK is set in env).
 
 const handler: Handler = async (event) => {
   try {
-    // Optional secret validation
-    const requiredSecret = process.env.CONTENTFUL_WEBHOOK_SECRET;
-    if (requiredSecret) {
-      const incoming = (event.headers && (event.headers["x-cf-webhook-secret"] || event.headers["x-contentful-webhook-secret"])) as string | undefined;
-      if (!incoming || incoming !== requiredSecret) {
-        return { statusCode: 401, body: "unauthorized" };
-      }
+    if (event.httpMethod !== "POST") {
+      return { statusCode: 405, body: "method not allowed" };
+    }
+
+    const incoming = getProvidedSecret((name) => event.headers?.[name]);
+    if (!isValidWebhookSecret(incoming, process.env.CONTENTFUL_WEBHOOK_SECRET)) {
+      return { statusCode: 401, body: "unauthorized" };
     }
 
     const store = getStore("contentful-cache");
@@ -161,7 +163,8 @@ const handler: Handler = async (event) => {
       body: JSON.stringify({ cleared: clearedCount, triggeredBuild, deploy: deployResult }),
     };
   } catch (err) {
-    return { statusCode: 500, body: String(err) };
+    console.error("cf-publish-webhook failed:", err);
+    return { statusCode: 500, body: "internal error" };
   }
 };
 

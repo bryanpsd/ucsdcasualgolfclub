@@ -1,4 +1,5 @@
 import type { APIRoute } from "astro";
+import { getProvidedSecret, isValidWebhookSecret } from "~utils/webhookAuth";
 
 /**
  * Webhook endpoint for Contentful to trigger cache invalidation
@@ -20,19 +21,17 @@ import type { APIRoute } from "astro";
  * 3. URL: https://your-site.com/api/contentful/revalidate
  * 4. Select "Entry publish" and "Entry unpublish" triggers
  * 5. Add a secret header: x-contentful-webhook-secret
+ *
+ * CONTENTFUL_WEBHOOK_SECRET is required: without it every request is rejected.
  */
 export const POST: APIRoute = async ({ request }) => {
 	try {
-		// Optional: Validate webhook secret
-		const requiredSecret = import.meta.env.CONTENTFUL_WEBHOOK_SECRET;
-		if (requiredSecret) {
-			const incomingSecret = request.headers.get("x-contentful-webhook-secret");
-			if (!incomingSecret || incomingSecret !== requiredSecret) {
-				return new Response(JSON.stringify({ error: "Unauthorized" }), {
-					status: 401,
-					headers: { "Content-Type": "application/json" },
-				});
-			}
+		const providedSecret = getProvidedSecret((name) => request.headers.get(name));
+		if (!isValidWebhookSecret(providedSecret, import.meta.env.CONTENTFUL_WEBHOOK_SECRET)) {
+			return new Response(JSON.stringify({ error: "Unauthorized" }), {
+				status: 401,
+				headers: { "Content-Type": "application/json" },
+			});
 		}
 
 		// Parse webhook payload
@@ -83,15 +82,9 @@ export const POST: APIRoute = async ({ request }) => {
 		);
 	} catch (error) {
 		console.error("Error processing Contentful webhook:", error);
-		return new Response(
-			JSON.stringify({
-				error: "Error processing webhook",
-				details: error instanceof Error ? error.message : String(error),
-			}),
-			{
-				status: 500,
-				headers: { "Content-Type": "application/json" },
-			},
-		);
+		return new Response(JSON.stringify({ error: "Error processing webhook" }), {
+			status: 500,
+			headers: { "Content-Type": "application/json" },
+		});
 	}
 };

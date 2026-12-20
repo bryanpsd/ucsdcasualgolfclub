@@ -1,5 +1,8 @@
 # Contentful Proxy Architecture
 
+> **Outdated:** the `/api/contentful/[...path]` proxy route described here was removed, because it let anyone
+> query Contentful with the site's token. Pages call Contentful directly from the server. See the README.
+
 This document explains the proxy-based architecture for Contentful content delivery implemented in this project.
 
 ## Overview
