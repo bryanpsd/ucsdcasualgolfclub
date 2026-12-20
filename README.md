@@ -112,7 +112,7 @@ import { Button } from "~components/Button";
 ```
 
 If your editor doesn't resolve these aliases, ensure your editor plugin or
-Vite/IDE plugin (e.g. `vite-tsconfig-paths`) is enabled.
+TypeScript plugin resolves `tsconfig.json` paths (Vite does this natively via `resolve.tsconfigPaths`).
 
 ## Contentful
 

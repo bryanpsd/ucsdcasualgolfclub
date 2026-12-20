@@ -1,5 +1,5 @@
 import { defineAction } from "astro:actions";
-import { z } from "astro:schema";
+import { z } from "astro/zod";
 import { contentfulClient } from "../services/contentful/contentful";
 import type { TypeCourseSkeleton } from "../types/contentful/TypeCourse";
 import { generateSlugWithYear } from "../utils/contentfulTransformers";
