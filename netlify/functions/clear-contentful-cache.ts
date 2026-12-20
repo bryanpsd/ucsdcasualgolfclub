@@ -1,7 +1,18 @@
 import { Handler } from "@netlify/functions";
 import { getStore } from "@netlify/blobs";
+import { getProvidedSecret, isValidWebhookSecret } from "../../src/utils/webhookAuth";
 
-const handler: Handler = async () => {
+// Requires CONTENTFUL_WEBHOOK_SECRET, sent in the `x-contentful-webhook-secret` header.
+const handler: Handler = async (event) => {
+  if (event.httpMethod !== "POST") {
+    return { statusCode: 405, body: "Method not allowed." };
+  }
+
+  const incoming = getProvidedSecret((name) => event.headers?.[name]);
+  if (!isValidWebhookSecret(incoming, process.env.CONTENTFUL_WEBHOOK_SECRET)) {
+    return { statusCode: 401, body: "Unauthorized." };
+  }
+
   const store = getStore("contentful-cache");
   try {
     const keysResult = await store.list();

@@ -20,8 +20,7 @@ export const usePreview =
 const shouldUsePreview = !import.meta.env.CI && usePreview;
 
 /**
- * Contentful client - uses direct API access to avoid circular dependency
- * The proxy route at /api/contentful is available for webhook-based cache invalidation
+ * Contentful client - talks to the Contentful API directly from the server.
  */
 export const contentfulClient = createClient({
 	space: import.meta.env.CONTENTFUL_SPACE_ID,

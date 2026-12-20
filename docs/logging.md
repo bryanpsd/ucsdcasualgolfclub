@@ -180,7 +180,7 @@ const handleError = (error: Error) => {
 
 **Example**:
 ```javascript
-// src/services/contentful/processCourseTournaments.js
+// src/services/contentful/example.ts
 console.log('🏌️  Processing tournament:', tournamentName);
 console.log('✅ Created 5 entries');
 console.error('❌ Failed to process:', error);

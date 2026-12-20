@@ -1,47 +1,71 @@
 import type { APIRoute } from "astro";
+import { z } from "astro/zod";
 import { log } from "~/utils/logger";
 import { validateCaptcha } from "~actions/utils/captcha";
 
-export const CAPTCHA_THRESHOLD = Number(import.meta.env.RECAPTCHA_THRESHOLD) || 0.1;
+// reCAPTCHA Enterprise scores run from 0.0 (likely a bot) to 1.0 (likely human).
+// 0.5 is Google's recommended starting point.
+export const CAPTCHA_THRESHOLD = Number(import.meta.env.RECAPTCHA_THRESHOLD) || 0.5;
+
+const contactSchema = z.object({
+	name: z.string().trim().min(1, "Enter a name.").max(200, "Name is too long."),
+	email: z.string().trim().email("Enter a valid email address.").max(320),
+	message: z.string().trim().min(1, "Enter a message.").max(5000, "Message is too long."),
+	captchaToken: z.string().max(10000).optional(),
+	"bot-field": z.string().optional(),
+});
+
+const json = (body: unknown, status: number) =>
+	new Response(JSON.stringify(body), {
+		status,
+		headers: { "Content-Type": "application/json" },
+	});
 
 export const POST: APIRoute = async ({ request }) => {
 	try {
-		const { name, email, message, captchaToken, "bot-field": botField } = await request.json();
+		let body: unknown;
+		try {
+			body = await request.json();
+		} catch {
+			return json({ error: "Invalid request." }, 400);
+		}
+
+		const parsed = contactSchema.safeParse(body);
+		if (!parsed.success) {
+			const firstIssue = parsed.error.issues[0]?.message ?? "Invalid form data.";
+			return json({ error: firstIssue }, 400);
+		}
+
+		const { name, email, message, captchaToken, "bot-field": botField } = parsed.data;
 
 		// Honeypot check
 		if (botField) {
-			return new Response(JSON.stringify({ error: "Bot detected." }), {
-				status: 400,
-				headers: { "Content-Type": "application/json" },
-			});
+			return json({ error: "Bot detected." }, 400);
 		}
-
-		// Define the expected captcha response type
-		type CaptchaResponse = {
-			success: boolean;
-			score?: number;
-			[key: string]: unknown;
-		};
 
 		// Validate captcha on the server
-		const captchaResponse = (await validateCaptcha({
-			token: captchaToken,
-		})) as CaptchaResponse;
+		const captchaResponse = (await validateCaptcha({ token: captchaToken ?? "" })) as {
+			success: boolean;
+			score?: number;
+		};
 
-		// Use CAPTCHA_THRESHOLD to check the score if available
 		if (
-			!captchaResponse ||
-			typeof captchaResponse.success !== "boolean" ||
-			captchaResponse.success !== true ||
+			captchaResponse?.success !== true ||
 			(typeof captchaResponse.score === "number" && captchaResponse.score < CAPTCHA_THRESHOLD)
 		) {
-			return new Response(JSON.stringify({ error: "Captcha validation failed." }), {
-				status: 400,
-				headers: { "Content-Type": "application/json" },
-			});
+			log.warn("Contact form captcha rejected", { score: captchaResponse?.score });
+			return json({ error: "Captcha validation failed." }, 400);
 		}
 
-		// Prepare Netlify form data
+		// Never forward submissions from local dev into the production inbox.
+		if (import.meta.env.DEV) {
+			log.info("Dev mode: skipping Netlify Forms submission", { formName: "contact" });
+			return json({ success: true }, 200);
+		}
+
+		// Post to the Netlify Forms handler on the site that served this request,
+		// so deploy previews don't write into the production form.
+		const netlifyUrl = new URL("/contact/", request.url).toString();
 		const netlifyFormData = new URLSearchParams({
 			"form-name": "contact",
 			name,
@@ -49,55 +73,30 @@ export const POST: APIRoute = async ({ request }) => {
 			message,
 		});
 
-		// Only use your production domain
-		const netlifyUrl = "https://ucsdcasualgolfclub.com/contact/";
-
-		let netlifyResponse: Response | undefined, netlifyText: string | undefined, lastError: unknown;
-
+		let netlifyResponse: Response | undefined;
 		try {
 			netlifyResponse = await fetch(netlifyUrl, {
 				method: "POST",
 				headers: { "Content-Type": "application/x-www-form-urlencoded" },
 				body: netlifyFormData.toString(),
 			});
-			netlifyText = await netlifyResponse.text();
 		} catch (err) {
-			lastError = err;
-			log.error("Netlify Forms POST failed", err, {
-				url: netlifyUrl,
-				formName: "contact",
-			});
+			log.error("Netlify Forms POST failed", err, { url: netlifyUrl, formName: "contact" });
 		}
 
 		if (!netlifyResponse?.ok) {
-			log.error("Netlify Forms submission failed", lastError, {
+			const netlifyText = await netlifyResponse?.text().catch(() => undefined);
+			log.error("Netlify Forms submission failed", undefined, {
 				status: netlifyResponse?.status,
 				body: netlifyText?.substring(0, 200), // Truncate long responses
 				formName: "contact",
 			});
-			return new Response(
-				JSON.stringify({
-					error: "Failed to submit to Netlify Forms.",
-					netlifyStatus: netlifyResponse?.status,
-					netlifyBody: netlifyText,
-					netlifyError: lastError ? String(lastError) : undefined,
-				}),
-				{
-					status: 500,
-					headers: { "Content-Type": "application/json" },
-				},
-			);
+			return json({ error: "Sorry, we couldn't send your message. Please try again later." }, 502);
 		}
 
-		return new Response(JSON.stringify({ success: true }), {
-			status: 200,
-			headers: { "Content-Type": "application/json" },
-		});
+		return json({ success: true }, 200);
 	} catch (error) {
 		log.error("Contact form server error", error);
-		return new Response(JSON.stringify({ error: "Server error. Please try again." }), {
-			status: 500,
-			headers: { "Content-Type": "application/json" },
-		});
+		return json({ error: "Server error. Please try again." }, 500);
 	}
 };

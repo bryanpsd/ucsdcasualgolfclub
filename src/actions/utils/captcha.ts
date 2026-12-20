@@ -1,6 +1,8 @@
 import { RecaptchaEnterpriseServiceClient } from "@google-cloud/recaptcha-enterprise";
 
 const CAPTCHA_SITE_KEY = import.meta.env.RECAPTCHA_SITE_KEY || "";
+// Falls back to the project the site has always used, so deploys without the env var keep working.
+const CAPTCHA_PROJECT_ID = import.meta.env.RECAPTCHA_PROJECT_ID || "ucsdcgc-map";
 const DISABLE_CAPTCHA_VALIDATION = import.meta.env.DISABLE_CAPTCHA_VALIDATION === "true";
 const GCP_CREDENTIALS =
 	(import.meta.env.GCP_CREDENTIALS && JSON.parse(import.meta.env.GCP_CREDENTIALS)) || {};
@@ -24,7 +26,7 @@ export const validateCaptcha = async ({ token }: ValidateCaptchaArgs) => {
 	const client = new RecaptchaEnterpriseServiceClient({
 		credentials: GCP_CREDENTIALS,
 	});
-	const projectPath = client.projectPath("ucsdcgc-map");
+	const projectPath = client.projectPath(CAPTCHA_PROJECT_ID);
 
 	try {
 		const [res] = await client.createAssessment({

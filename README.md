@@ -122,18 +122,15 @@ generate types. These commands require Contentful credentials (see
 
 ### Content Delivery Architecture
 
-This project uses a **proxy-based architecture** for Contentful content delivery:
+Pages fetch from Contentful on the server, with an in-memory + Netlify Blobs cache
+(`src/utils/contentfulCache.ts`). Images go through `/api/contentful-image`, which only
+proxies `images.ctfassets.net` and caches responses for a year.
 
-1. **API Proxy Route** (`/api/contentful/[...path]`):
-   - All Contentful requests go through this local API route
-   - Automatically switches between preview and delivery APIs
-   - Adds HTTP cache headers (10s in preview, 1 hour in production)
-   - Centralizes authentication and error handling
+**Webhook-based cache invalidation** (`/.netlify/functions/cf-publish-webhook`):
 
-2. **Webhook-Based Cache Invalidation** (`/api/contentful/revalidate`):
-   - Contentful can trigger this endpoint when content is published/unpublished
-   - Allows you to see content changes immediately without waiting for cache expiration
-   - Secure with `CONTENTFUL_WEBHOOK_SECRET` environment variable
+- Contentful calls it on publish/unpublish; it clears cached entries and triggers a rebuild
+- `CONTENTFUL_WEBHOOK_SECRET` is **required**: without it the webhook (and
+  `clear-contentful-cache`, `/api/contentful/revalidate`) reject every request
 
 ### Setting Up Contentful Webhooks
 
@@ -143,13 +140,13 @@ To enable automatic cache invalidation when you publish content:
 2. Click **Add Webhook**
 3. Configure:
    - **Name**: `Production Cache Invalidation`
-   - **URL**: `https://your-site.netlify.app/api/contentful/revalidate`
+   - **URL**: `https://your-site.netlify.app/.netlify/functions/cf-publish-webhook`
    - **Triggers**: Select "Entry publish" and "Entry unpublish"
    - **Headers**: Add `x-contentful-webhook-secret` with a secure random string
 4. Save the webhook
 5. Add the same secret to your Netlify environment variables as `CONTENTFUL_WEBHOOK_SECRET`
 
-**For local development**: Content changes will appear within 10 seconds in preview mode without needing webhooks.
+**For local development**: in preview mode, page content is fetched fresh without needing webhooks.
 
 ### Development Workflow
 
