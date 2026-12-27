@@ -1,6 +1,7 @@
 ---
 import { ResponsiveHeadline } from "~components/ResponsiveHeadline";
 import { Table } from "~components/Table";
+import { buildPlayerUrl } from "~utils/contentfulTransformers";
 import * as styles from "./FlightCard.css";
 
 interface FlightCardProps {
@@ -44,12 +45,6 @@ const {
 } = Astro.props as FlightCardProps;
 
 const getYearFromDate = (date?: string) => (date ? new Date(date).getFullYear() : undefined);
-
-// Helper function to build player URL
-const buildPlayerUrl = (playerName: string) => {
-	const params = new URLSearchParams({ playerName });
-	return `/roster/player?${params.toString()}`;
-};
 
 const tournamentYear = getYearFromDate(tournamentDate);
 

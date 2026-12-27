@@ -190,9 +190,9 @@ Sorts entries by score in ascending order.
 const sorted = sortByScore(entries, "gross");
 ```
 
-#### `formatLeaderboardRows(rows: [string, number][]): string[][]`
+#### `formatLeaderboardRows(rows: [string, number, boolean][])`
 
-Formats leaderboard data for Table component display.
+Formats leaderboard data for Table component display, linking each player name to their player page.
 
 ```typescript
 const tableData = formatLeaderboardRows(leaderboardRows);

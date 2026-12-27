@@ -37,7 +37,7 @@ export function getLatestUpdatedDate<T extends { sys: { updatedAt: string } }>(
 ): number {
 	return entries.reduce((latest, item) => {
 		const updatedAt = new Date(item.sys.updatedAt).getTime();
-		return updatedAt > latest ? updatedAt : latest;
+		return Math.max(updatedAt, latest);
 	}, 0);
 }
 
@@ -365,13 +365,27 @@ export function filterUpcomingTournaments(
 }
 
 /**
+ * Builds the URL of a player's stats and results page.
+ */
+export function buildPlayerUrl(playerName: string): string {
+	const params = new URLSearchParams({ playerName });
+	return `/roster/player?${params.toString()}`;
+}
+
+/**
  * Formats leaderboard rows for table display.
  * Converts score data to string format required by Table component.
+ * Links each player name to their player page.
  * Adds asterisk (*) after player name if they don't have at least 5 results.
  */
-export function formatLeaderboardRows(rows: Array<[string, number, boolean]>): string[][] {
+export function formatLeaderboardRows(rows: Array<[string, number, boolean]>) {
 	return rows.map(([name, score, hasFiveRounds]) => [
-		hasFiveRounds ? String(name) : `${String(name)} *`,
+		{
+			value: hasFiveRounds ? String(name) : `${String(name)} *`,
+			href: buildPlayerUrl(String(name)),
+			isLink: true,
+			linkProps: { variant: "navy" as const },
+		},
 		String(score),
 	]);
 }
