@@ -266,8 +266,8 @@ export function sortByScore<T extends { fields: Record<string, unknown> }>(
 }
 
 /**
- * Filters and sorts roster players by handicap index.
- * Removes guests and sorts by handicap (lowest to highest).
+ * Filters and sorts roster players by name.
+ * Removes guests and sorts alphabetically by player name as displayed.
  */
 export function transformRosterPlayers(
 	entries: Array<{
@@ -291,10 +291,10 @@ export function transformRosterPlayers(
 		)
 		.filter((player): player is NonNullable<typeof player> => player !== null)
 		.filter((player) => !player.guest?.includes("Yes"))
-		.sort(
-			(a, b) =>
-				(a.handicapIndex ?? Number.POSITIVE_INFINITY) -
-				(b.handicapIndex ?? Number.POSITIVE_INFINITY),
+		.sort((a, b) =>
+			(a.playerName || "Unknown").localeCompare(b.playerName || "Unknown", "en", {
+				sensitivity: "base",
+			}),
 		);
 }
 
